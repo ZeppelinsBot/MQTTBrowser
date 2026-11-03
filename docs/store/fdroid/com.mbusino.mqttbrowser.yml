@@ -1,5 +1,5 @@
 Categories:
-  - Connectivity
+  - Development
 License: GPL-3.0-only
 AuthorName: ZeppelinsBot
 AuthorEmail: mbusinolib@gmail.com
@@ -7,27 +7,11 @@ WebSite: https://github.com/ZeppelinsBot/MQTTBrowser
 SourceCode: https://github.com/ZeppelinsBot/MQTTBrowser
 IssueTracker: https://github.com/ZeppelinsBot/MQTTBrowser/issues
 
-Name: MQTT Browser
 AutoName: MQTT Browser
-Description: |
-  MQTT Browser is a fast, clean MQTT client and topic explorer for Android.
-  Connect to any MQTT broker and explore its topics like a file tree — built
-  for developers, home-automation tinkerers, and anyone working with IoT data.
-  .
-  Features:
-  * Interactive topic tree with live message updates and per-topic counters
-  * Message history, payload formatting and image previews per topic
-  * Search/filter across the whole topic tree
-  * Single-path subscribe mode (path/#) next to wildcard subscriptions
-  * TLS/SSL with custom CA certificate support
-  * Retained message handling (inspect, copy, delete)
-  * Publish dialog with QoS and retain
-  * Local, encrypted connection profiles
-  No accounts, no cloud, no tracking: the app talks only to the brokers you
-  configure yourself.
 
 RepoType: git
 Repo: https://github.com/ZeppelinsBot/MQTTBrowser.git
+Binaries: https://github.com/ZeppelinsBot/MQTTBrowser/releases/download/v%v/MQTTBrowser-v%v.apk
 
 Builds:
   - versionName: '1.24'
@@ -36,6 +20,8 @@ Builds:
     subdir: app
     gradle:
       - yes
+
+AllowedAPKSigningKeys: 5625ec778890837ea23cd6dd7c731e697ae04de305cc82fba985bc1314d0ddfa
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags

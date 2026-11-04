@@ -11,7 +11,8 @@ AutoName: MQTT Browser
 
 RepoType: git
 Repo: https://github.com/ZeppelinsBot/MQTTBrowser.git
-Binaries: https://github.com/ZeppelinsBot/MQTTBrowser/releases/download/v%v/MQTTBrowser-v%v.apk
+Binaries: 
+  https://github.com/ZeppelinsBot/MQTTBrowser/releases/download/v%v/MQTTBrowser-v%v.apk
 
 Builds:
   - versionName: '1.24'

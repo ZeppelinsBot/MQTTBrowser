@@ -2,6 +2,12 @@
 
 All notable changes to MQTT Browser will be documented in this file.
 
+## [1.25] - 2026-12-17
+
+### Changed
+- Release builds are now processed by R8 (`isMinifyEnabled` + `shrinkResources` enabled) — requested by the F-Droid reviewer in MR !54190. Keep rules for Eclipse Paho, Gson and the data model are unchanged; on-device MQTT round-trip (connect/subscribe/publish/reconnect) verified before release.
+- APK is substantially smaller; no functional changes over v1.24
+
 ## [1.24] - 2026-10-25
 
 ### Changed

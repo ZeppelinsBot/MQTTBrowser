@@ -11,9 +11,9 @@ android {
         applicationId = "com.mbusino.mqttbrowser"
         minSdk = 26
         targetSdk = 36
-        // Play Store: strictly increasing per upload (26 = v1.24 store/F-Droid packaging)
-        versionCode = 26
-        versionName = "1.24"
+        // Play Store: strictly increasing per upload (27 = v1.25, R8 enabled)
+        versionCode = 27
+        versionName = "1.25"
     }
 
     // F-Droid: strip dependency metadata so their from-source rebuild can be
@@ -42,9 +42,11 @@ android {
 
     buildTypes {
         release {
-            // R8 intentionally OFF for the Play submission: Play performs its own
-            // optimization, and enabling R8 for Paho without on-device testing is a risk.
-            isMinifyEnabled = false
+            // R8 ON, requested by the F-Droid reviewer (linsui, MR !54190) and required
+            // for a reasonable APK size. Keep rules (Paho, Gson, data model) in
+            // proguard-rules.pro — verified by an on-device MQTT round-trip test.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

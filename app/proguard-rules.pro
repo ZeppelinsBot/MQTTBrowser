@@ -11,3 +11,8 @@
 -keepattributes *Annotation*
 -keep class com.google.gson.** { *; }
 -keep class com.mbusino.mqttexplorer.data.** { *; }
+
+# Tink (pulled in by androidx.security:security-crypto) references compile-time
+# annotations that are not on the runtime classpath. Required for R8 to succeed.
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**

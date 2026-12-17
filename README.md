@@ -4,7 +4,7 @@
   <img src="logo.png" width="128" alt="MQTT Browser Logo">
 </p>
 
-[![version](https://img.shields.io/badge/version-1.24-brightgreen.svg)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-1.25-brightgreen.svg)](CHANGELOG.md)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 A native Android MQTT client that provides a structured topic browser with message history.
@@ -67,7 +67,7 @@ Download the latest `.apk` from [Releases](../../releases) and install it. You m
 - **UI:** Jetpack Compose + Material 3
 - **MQTT:** Eclipse Paho MQTT Client v3 (`MqttAsyncClient`)
 - **Architecture:** Single Activity, Jetpack Navigation, ViewModel per screen
-- **Build:** Gradle 8.5, compileSdk 34, minSdk 26
+- **Build:** Gradle 8.5, compileSdk 36, minSdk 26 (release builds minified with R8)
 
 ## Project Structure
 

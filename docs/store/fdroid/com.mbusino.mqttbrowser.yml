@@ -15,9 +15,9 @@ Binaries:
   https://github.com/ZeppelinsBot/MQTTBrowser/releases/download/v%v/MQTTBrowser-v%v.apk
 
 Builds:
-  - versionName: '1.24'
-    versionCode: 26
-    commit: ab68dc3e0d2f93ac8796c5f4002ca5d6e33715c7
+  - versionName: '1.25'
+    versionCode: 27
+    commit: 81c66995a96bdc8ce89502d250015108473c7ef2
     subdir: app
     gradle:
       - yes
@@ -26,5 +26,5 @@ AllowedAPKSigningKeys: 5625ec778890837ea23cd6dd7c731e697ae04de305cc82fba985bc131
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: '1.24'
-CurrentVersionCode: 26
+CurrentVersion: '1.25'
+CurrentVersionCode: 27

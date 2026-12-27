@@ -2,8 +2,10 @@ package com.mbusino.mqttexplorer.mqtt
 
 import android.util.Log
 import com.mbusino.mqttexplorer.data.ConnectionSettings
+import com.mbusino.mqttexplorer.data.MessageStore
 import com.mbusino.mqttexplorer.data.TopicMessage
 import com.mbusino.mqttexplorer.data.TopicNode
+import com.mbusino.mqttexplorer.MqttExplorerApp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,6 +61,57 @@ class MqttManager private constructor() {
     private var client: MqttAsyncClient? = null
     private var lastSettings: ConnectionSettings? = null
     private val topicMessages = ConcurrentHashMap<String, MutableList<TopicMessage>>()
+    /** Guards topicMessages + totalMessageCount; only history mutation takes it. */
+    private val historyLock = Any()
+    private var totalMessageCount = 0
+
+    init {
+        loadPersistedHistory()
+    }
+
+    /** Restores the history from disk at app start (issue #11). Corrupt files are ignored. */
+    private fun loadPersistedHistory() {
+        try {
+            val loaded = MessageStore.load(MqttExplorerApp.getAppContext())
+            if (loaded.isEmpty()) return
+            synchronized(historyLock) {
+                topicMessages.clear()
+                var total = 0
+                for ((topic, msgs) in loaded) {
+                    topicMessages[topic] = msgs
+                    total += msgs.size
+                }
+                totalMessageCount = total
+            }
+            _topicTree.value = TopicNode.buildTree(topicMessages.toMap())
+            Log.i(TAG, "Restored ${loaded.size} topics from persisted history")
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not restore persisted history", e)
+        }
+    }
+
+    /** Immutable copy of the history; called on the MessageStore IO thread. */
+    private fun snapshotHistory(): Map<String, List<TopicMessage>> = synchronized(historyLock) {
+        topicMessages.mapValues { it.value.toList() }
+    }
+
+    private fun schedulePersist() {
+        MessageStore.scheduleSave(MqttExplorerApp.getAppContext()) { snapshotHistory() }
+    }
+
+    fun flushHistory() {
+        MessageStore.flush(MqttExplorerApp.getAppContext())
+    }
+
+    /** Explicit user action: drops the history from memory and from disk. */
+    fun clearHistory() {
+        synchronized(historyLock) {
+            topicMessages.clear()
+            totalMessageCount = 0
+        }
+        _topicTree.value = TopicNode("root", "")
+        MessageStore.clear(MqttExplorerApp.getAppContext())
+    }
     private val _connectionState = MutableStateFlow(ConnectionState.DISCONNECTED)
     val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
 
@@ -333,8 +386,12 @@ class MqttManager private constructor() {
     }
 
     fun clearTree() {
-        topicMessages.clear()
+        synchronized(historyLock) {
+            topicMessages.clear()
+            totalMessageCount = 0
+        }
         _topicTree.value = TopicNode("root", "")
+        schedulePersist()
     }
 
     fun publish(topic: String, payload: String, qos: Int = 1, retain: Boolean = false): Boolean {
@@ -359,12 +416,35 @@ class MqttManager private constructor() {
 
     private fun handleIncomingMessage(topic: String, payload: String, rawBytes: ByteArray? = null, isRetained: Boolean = false) {
         val msg = TopicMessage(payload, rawPayload = rawBytes, isRetained = isRetained)
-        val messages = topicMessages.getOrPut(topic) { mutableListOf() }
-        messages.add(msg)
-        if (messages.size > 500) {
-            messages.removeAt(0)
+        synchronized(historyLock) {
+            val messages = topicMessages.getOrPut(topic) { mutableListOf() }
+            messages.add(msg)
+            totalMessageCount++
+            // Per-topic ring buffer: drop oldest
+            while (messages.size > MessageStore.MAX_PER_TOPIC) {
+                messages.removeAt(0)
+                totalMessageCount--
+            }
+            // Global cap: drop the oldest message across all topics
+            while (totalMessageCount > MessageStore.MAX_TOTAL) {
+                var oldestTopic: String? = null
+                var oldestTs = Long.MAX_VALUE
+                for ((t, list) in topicMessages) {
+                    val first = list.firstOrNull() ?: continue
+                    if (first.timestamp < oldestTs) {
+                        oldestTs = first.timestamp
+                        oldestTopic = t
+                    }
+                }
+                val victim = oldestTopic?.let { topicMessages[it] } ?: break
+                if (victim.isEmpty()) break
+                victim.removeAt(0)
+                totalMessageCount--
+                if (victim.isEmpty() && oldestTopic != null) topicMessages.remove(oldestTopic, victim)
+            }
+            _topicTree.value = TopicNode.buildTree(topicMessages.toMap())
         }
-        _topicTree.value = TopicNode.buildTree(topicMessages.toMap())
+        schedulePersist()
     }
 
     fun getMessagesForTopic(topicPath: String): List<TopicMessage> {
@@ -383,7 +463,8 @@ class MqttManager private constructor() {
             Log.e(TAG, "Error disconnecting", e)
         }
         client = null
-        clearTree()
+        // History (in-memory + persisted) is kept on disconnect — it is restored on
+        // the next connect / app start. Only an explicit clearHistory() drops it.
         _connectionState.value = ConnectionState.DISCONNECTED
         _currentConnection.value = null
         _subscribedTopics.value = emptySet()

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MQTT Browser</string>
+    <string name="notification_channel_name">MQTT connection</string>
+    <string name="notification_channel_description">Keeps the MQTT connection alive in the background</string>
+    <string name="notification_title">MQTT Browser</string>
+    <string name="notification_disconnect">Disconnect</string>
 </resources>

@@ -11,9 +11,9 @@ android {
         applicationId = "com.mbusino.mqttbrowser"
         minSdk = 26
         targetSdk = 36
-        // Play Store: strictly increasing per upload (27 = v1.25, R8 enabled)
-        versionCode = 27
-        versionName = "1.25"
+        // Play Store: strictly increasing per upload (28 = v1.26, history + background service)
+        versionCode = 28
+        versionName = "1.26"
     }
 
     // F-Droid: strip dependency metadata so their from-source rebuild can be

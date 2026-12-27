@@ -3,15 +3,19 @@ package com.mbusino.mqttexplorer.viewmodel
 import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKeys
+import com.mbusino.mqttexplorer.data.AppSettings
 import com.mbusino.mqttexplorer.data.ConnectionSettings
 import com.mbusino.mqttexplorer.data.ConnectionStorage
 import com.mbusino.mqttexplorer.mqtt.ConnectionState
+import com.mbusino.mqttexplorer.mqtt.MqttForegroundService
 import com.mbusino.mqttexplorer.mqtt.MqttManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 class ConnectionViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -84,6 +88,31 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
     val connectionState: StateFlow<ConnectionState> = mqttManager.connectionState
     val errorMessage: StateFlow<String?> = mqttManager.errorMessage
+
+    /** Optional foreground-service keep-alive toggle (#11), stored in plain SharedPreferences. */
+    private val _keepAliveInBackground = MutableStateFlow(AppSettings.isKeepAliveInBackground(application))
+    val keepAliveInBackground: StateFlow<Boolean> = _keepAliveInBackground.asStateFlow()
+
+    init {
+        // Start the foreground service as soon as a connection is established while the toggle is on.
+        viewModelScope.launch {
+            mqttManager.connectionState.collect { state ->
+                if (state == ConnectionState.CONNECTED && _keepAliveInBackground.value) {
+                    MqttForegroundService.start(getApplication())
+                }
+            }
+        }
+    }
+
+    fun setKeepAliveInBackground(enabled: Boolean) {
+        _keepAliveInBackground.value = enabled
+        AppSettings.setKeepAliveInBackground(getApplication(), enabled)
+        if (enabled) {
+            if (mqttManager.isConnected()) MqttForegroundService.start(getApplication())
+        } else {
+            MqttForegroundService.stop(getApplication())
+        }
+    }
 
     fun onBrokerUrlChange(url: String) { _brokerUrl.value = url }
     fun onPortChange(port: String) { _port.value = port }
@@ -174,7 +203,12 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun disconnect() {
+        MqttForegroundService.stop(getApplication())
         mqttManager.disconnect()
+    }
+
+    fun clearHistory() {
+        mqttManager.clearHistory()
     }
 
     fun clearError() {

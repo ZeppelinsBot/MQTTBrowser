@@ -3,6 +3,12 @@ package com.mbusino.mqttexplorer.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -92,10 +98,28 @@ fun ConnectionScreen(
     val tls by viewModel.tls.collectAsStateWithLifecycle()
     val trustAll by viewModel.trustAll.collectAsStateWithLifecycle()
     val caCertUri by viewModel.caCertUri.collectAsStateWithLifecycle()
+    val keepAliveInBackground by viewModel.keepAliveInBackground.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf<ConnectionSettings?>(null) }
+
+    // Android 13+: ask for notification permission before enabling the background service toggle.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.setKeepAliveInBackground(true)
+        } else {
+            viewModel.setKeepAliveInBackground(false)
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Notifications are required to keep the connection running in the background"
+                )
+            }
+        }
+    }
 
     val certPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -353,6 +377,51 @@ fun ConnectionScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            // Optional background keep-alive (#11): foreground service with persistent notification
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Keep connection in background", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "Shows a persistent notification and increases battery use while the app is in the background.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = keepAliveInBackground,
+                            onCheckedChange = { checked ->
+                                if (checked) {
+                                    val needsPermission = Build.VERSION.SDK_INT >= 33 &&
+                                        ContextCompat.checkSelfPermission(
+                                            context,
+                                            Manifest.permission.POST_NOTIFICATIONS
+                                        ) != PackageManager.PERMISSION_GRANTED
+                                    if (needsPermission) {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        viewModel.setKeepAliveInBackground(true)
+                                    }
+                                } else {
+                                    viewModel.setKeepAliveInBackground(false)
+                                }
+                            }
+                        )
                     }
                 }
             }

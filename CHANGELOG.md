@@ -2,6 +2,15 @@
 
 All notable changes to MQTT Browser will be documented in this file.
 
+## [1.26] - 2026-12-27
+
+### Added
+- Message history is now persisted to internal storage (single JSON file, 1000 messages per topic / 20000 overall, oldest dropped first). History survives process death and comes back in the topic list and detail view after the app was in the background; disconnecting no longer wipes it (issue #11)
+- Optional "Keep connection in background" toggle in the connection settings: starts a foreground service (`connectedDevice`) with a persistent notification showing the connection state, a Disconnect action and a tap target that opens the app. Off by default; requires notification permission on Android 13+ (issue #11)
+
+### Changed
+- `clearTree()` (path-mode switch) also clears the persisted history; a separate `clearHistory()` exists for an explicit wipe
+
 ## [1.25] - 2026-12-17
 
 ### Changed

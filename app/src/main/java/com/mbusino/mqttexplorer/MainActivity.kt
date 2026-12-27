@@ -25,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.ui.Alignment
 import androidx.navigation.navArgument
+import com.mbusino.mqttexplorer.data.AppSettings
 import com.mbusino.mqttexplorer.mqtt.ConnectionState
 import com.mbusino.mqttexplorer.mqtt.MqttManager
 import com.mbusino.mqttexplorer.ui.screens.ConnectionScreen
@@ -69,9 +70,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        // Flush the debounced message-history write before the process may be stopped.
+        MqttManager.getInstance().flushHistory()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        MqttManager.getInstance().disconnect()
+        // With "Keep connection in background" enabled, the foreground service keeps
+        // the process (and with it the MqttManager singleton) alive after the activity ends.
+        if (!AppSettings.isKeepAliveInBackground(this) || !MqttManager.getInstance().isConnected()) {
+            MqttManager.getInstance().disconnect()
+        }
     }
 }
 

@@ -398,7 +398,7 @@ fun ConnectionScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Keep connection in background", style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                "Shows a persistent notification and increases battery use while the app is in the background.",
+                                "Shows a persistent notification and increases battery use while the app is in the background. Don't forget to kill the app after use — otherwise the connection keeps running.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

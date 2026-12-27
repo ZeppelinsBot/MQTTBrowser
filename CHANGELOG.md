@@ -2,6 +2,11 @@
 
 All notable changes to MQTT Browser will be documented in this file.
 
+## [1.27] - 2026-12-27
+
+### Changed
+- The "Keep connection in background" hint now reminds the user to kill the app after use, since the foreground service keeps the connection (and the notification) alive until then
+
 ## [1.26] - 2026-12-27
 
 ### Added

@@ -12,8 +12,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Play Store: strictly increasing per upload (28 = v1.26, history + background service)
-        versionCode = 28
-        versionName = "1.26"
+        versionCode = 29
+        versionName = "1.27"
     }
 
     // F-Droid: strip dependency metadata so their from-source rebuild can be

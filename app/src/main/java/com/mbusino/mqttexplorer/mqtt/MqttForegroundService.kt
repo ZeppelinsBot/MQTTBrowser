@@ -120,6 +120,19 @@ class MqttForegroundService : Service() {
         super.onDestroy()
     }
 
+    /**
+     * The user swiped the app out of recents. Without this the foreground service would
+     * keep the process — and with it the old history — alive. End the session cleanly:
+     * drop the history and stop the service (issue #11 follow-up).
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Log.i(TAG, "Task removed — clearing history and stopping background service")
+        manager.clearHistory()
+        manager.disconnect()
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
     private fun createChannel() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return

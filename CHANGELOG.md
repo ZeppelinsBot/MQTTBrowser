@@ -2,6 +2,11 @@
 
 All notable changes to MQTT Browser will be documented in this file.
 
+## [1.29] - 2026-12-27
+
+### Fixed
+- Empty history on a real restart now works reliably: the app session is tracked by the Android task id (`elapsedRealtime` guards against task-id reuse after a reboot) instead of the saved instance state alone. Swiping the app out of recents also clears the history and stops the background service (`onTaskRemoved`) instead of leaving the old session in a warm process (issue #11 follow-up)
+
 ## [1.28] - 2026-12-27
 
 ### Changed

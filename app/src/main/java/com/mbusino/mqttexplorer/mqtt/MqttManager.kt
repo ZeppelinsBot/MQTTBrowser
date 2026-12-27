@@ -1,5 +1,7 @@
 package com.mbusino.mqttexplorer.mqtt
 
+import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import com.mbusino.mqttexplorer.data.ConnectionSettings
 import com.mbusino.mqttexplorer.data.MessageStore
@@ -47,6 +49,9 @@ class MqttManager private constructor() {
 
     companion object {
         private const val TAG = "MqttManager"
+        private const val SESSION_PREFS = "mqtt_session"
+        private const val KEY_TASK_ID = "task_id"
+        private const val KEY_ELAPSED = "elapsed"
 
         @Volatile
         private var instance: MqttManager? = null
@@ -64,32 +69,44 @@ class MqttManager private constructor() {
     /** Guards topicMessages + totalMessageCount; only history mutation takes it. */
     private val historyLock = Any()
     private var totalMessageCount = 0
-    /** True until the first activity of this process reports its launch state. */
-    private var isFreshProcess = true
-
     init {
         loadPersistedHistory()
     }
 
     /**
-     * Fresh-launch detection for the persisted history (issue #11 follow-up).
+     * Decides whether the persisted history belongs to the current app session
+     * (issue #11 follow-up).
      *
-     * The history is persisted so that it survives the app being killed while it sits
-     * in the background. A real cold start, however, should begin with an empty history.
-     * The distinction: after a background process death Android re-creates the activity
-     * WITH a saved instance state, while a launch from the launcher (or after the user
-     * killed the app) starts without one.
+     * Swiping the app out of recents deletes its task; when Android only killed the
+     * process in the background, the task (and its saved state) survives. The task id is
+     * therefore the reliable signal: same task → keep the history, new task → start at
+     * zero. `elapsedRealtime` guards against task id reuse after a reboot.
      *
-     * Only the first activity creation of a process matters; later creations (rotation,
-     * re-opening the activity from the notification while the service keeps the process
-     * alive) must keep the live history.
+     * API < 28 has no Activity.getTaskId(); there the saved instance state is the only
+     * available hint (null = fresh launch). Rotation and re-opening the activity from the
+     * notification keep the task id, so a running history is never dropped there.
      */
-    fun onActivityCreated(hasSavedInstanceState: Boolean) {
-        if (!isFreshProcess) return
-        isFreshProcess = false
-        if (!hasSavedInstanceState) {
-            Log.i(TAG, "Cold start without saved state — starting with empty history")
+    fun onActivityCreated(taskId: Int, hasSavedInstanceState: Boolean) {
+        val prefs = MqttExplorerApp.getAppContext()
+            .getSharedPreferences(SESSION_PREFS, Context.MODE_PRIVATE)
+        val storedTaskId = prefs.getInt(KEY_TASK_ID, -1)
+        val storedElapsed = prefs.getLong(KEY_ELAPSED, -1L)
+        val now = SystemClock.elapsedRealtime()
+        val rebooted = storedElapsed > now
+        val keep = if (taskId >= 0) {
+            !rebooted && storedTaskId == taskId
+        } else {
+            hasSavedInstanceState
+        }
+        if (!keep) {
+            Log.i(TAG, "New app session (taskId=$taskId, stored=$storedTaskId, reboot=$rebooted) — starting with empty history")
             clearHistory()
+        }
+        if (taskId >= 0) {
+            prefs.edit()
+                .putInt(KEY_TASK_ID, taskId)
+                .putLong(KEY_ELAPSED, now)
+                .apply()
         }
     }
 

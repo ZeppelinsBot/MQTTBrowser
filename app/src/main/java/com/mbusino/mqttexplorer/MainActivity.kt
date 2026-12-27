@@ -1,5 +1,6 @@
 package com.mbusino.mqttexplorer
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,9 +41,10 @@ import java.net.URLEncoder
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // A cold start (no saved instance state) begins with an empty history; a return
-        // from the background keeps it (issue #11 follow-up).
-        MqttManager.getInstance().onActivityCreated(savedInstanceState != null)
+        // A new task (app launched fresh / swiped away) begins with an empty history; a
+        // return to a task whose process Android killed keeps it (issue #11 follow-up).
+        val currentTaskId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) taskId else -1
+        MqttManager.getInstance().onActivityCreated(currentTaskId, savedInstanceState != null)
         setContent {
             MQTTExplorerTheme {
                 Surface(

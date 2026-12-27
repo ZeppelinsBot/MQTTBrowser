@@ -40,6 +40,9 @@ import java.net.URLEncoder
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A cold start (no saved instance state) begins with an empty history; a return
+        // from the background keeps it (issue #11 follow-up).
+        MqttManager.getInstance().onActivityCreated(savedInstanceState != null)
         setContent {
             MQTTExplorerTheme {
                 Surface(

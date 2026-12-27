@@ -2,6 +2,11 @@
 
 All notable changes to MQTT Browser will be documented in this file.
 
+## [1.28] - 2026-12-27
+
+### Changed
+- A cold start now begins with an empty history. The persisted history is only restored when Android re-creates the app after killing it in the background (saved instance state present), so returning to the app keeps its messages while a fresh launch starts at zero (issue #11 follow-up)
+
 ## [1.27] - 2026-12-27
 
 ### Changed

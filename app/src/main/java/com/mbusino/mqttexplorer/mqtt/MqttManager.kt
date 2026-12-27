@@ -64,9 +64,33 @@ class MqttManager private constructor() {
     /** Guards topicMessages + totalMessageCount; only history mutation takes it. */
     private val historyLock = Any()
     private var totalMessageCount = 0
+    /** True until the first activity of this process reports its launch state. */
+    private var isFreshProcess = true
 
     init {
         loadPersistedHistory()
+    }
+
+    /**
+     * Fresh-launch detection for the persisted history (issue #11 follow-up).
+     *
+     * The history is persisted so that it survives the app being killed while it sits
+     * in the background. A real cold start, however, should begin with an empty history.
+     * The distinction: after a background process death Android re-creates the activity
+     * WITH a saved instance state, while a launch from the launcher (or after the user
+     * killed the app) starts without one.
+     *
+     * Only the first activity creation of a process matters; later creations (rotation,
+     * re-opening the activity from the notification while the service keeps the process
+     * alive) must keep the live history.
+     */
+    fun onActivityCreated(hasSavedInstanceState: Boolean) {
+        if (!isFreshProcess) return
+        isFreshProcess = false
+        if (!hasSavedInstanceState) {
+            Log.i(TAG, "Cold start without saved state — starting with empty history")
+            clearHistory()
+        }
     }
 
     /** Restores the history from disk at app start (issue #11). Corrupt files are ignored. */
